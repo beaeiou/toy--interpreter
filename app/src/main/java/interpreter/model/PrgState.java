@@ -1,16 +1,12 @@
 package interpreter.model;
 
-import interpreter.model.adt.IDictionary;
-import interpreter.model.adt.IList;
-import interpreter.model.adt.IStack;
-import interpreter.model.adt.MyDictionary;
-import interpreter.model.adt.MyList;
-import interpreter.model.adt.MyStack;
+import interpreter.model.adt.*;
 import interpreter.model.stmt.IStmt;
 import interpreter.model.value.IValue;
 import interpreter.model.value.StringValue;
 
 import java.io.BufferedReader;
+import java.util.TreeMap;
 
 public class PrgState {
     private IStack<IStmt> exeStack;
@@ -18,21 +14,23 @@ public class PrgState {
     private IList<IValue> out;
     private IDictionary<StringValue, BufferedReader> fileTable; // new
     private final IStmt originalProgram;
+    private final IHeap heap;
 
     public PrgState(IStack<IStmt> exeStack, IDictionary<String, IValue> symTable,
-                    IList<IValue> out, IDictionary<StringValue, BufferedReader> fileTable,
+                    IList<IValue> out, IDictionary<StringValue, BufferedReader> fileTable, IHeap heap,
                     IStmt program) {
         this.exeStack = exeStack;
         this.symTable = symTable;
         this.out = out;
         this.fileTable = fileTable;
+        this.heap = heap;
         this.originalProgram = program;
         exeStack.push(program);
     }
 
     public static PrgState of(IStmt program) {
         return new PrgState(new MyStack<>(), new MyDictionary<>(), new MyList<>(),
-                new MyDictionary<>(), program);
+                new MyDictionary<>(), new MyHeap(), program);
     }
 
     public IStack<IStmt> getExeStack() { return exeStack; }
@@ -40,13 +38,15 @@ public class PrgState {
     public IList<IValue> getOut() { return out; }
     public IDictionary<StringValue, BufferedReader> getFileTable() { return fileTable; }
     public IStmt getOriginalProgram() { return originalProgram; }
+    public IHeap getHeap() { return heap; }
 
     @Override
     public String toString() {
         return "ExeStack: " + exeStack + "\n" +
                 "SymTable: " + symTable + "\n" +
                 "Out: " + out + "\n" +
-                "FileTable: " + fileTable + "\n";
+                "FileTable: " + fileTable + "\n"+
+                "Heap: " + heap+"\n";
     }
 
     public String toLogString() {
@@ -62,6 +62,10 @@ public class PrgState {
 
         sb.append("FileTable:\n");
         fileTable.toMap().keySet().forEach(f -> sb.append(f.val()).append('\n'));
+
+        sb.append("Heap:\n");
+        new TreeMap<>(heap.getContent()).forEach((addr, val) ->
+                sb.append(addr).append(" --> ").append(val).append("\n"));
 
         return sb.toString();
     }
